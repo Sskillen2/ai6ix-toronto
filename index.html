@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI in the 6ix — what's actually going on</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070c;
+    --bg-2: #101019;
+    --bg-3: #1a1a26;
+    --text: #f5f5f7;
+    --text-dim: #a1a1b3;
+    --text-mute: #6b6b80;
+    --red: #ff2e4d;
+    --red-dim: #b81e36;
+    --blue: #4a9eff;
+    --green: #00ff9d;
+    --yellow: #ffd23f;
+    --purple: #b45cff;
+    --line: rgba(255,255,255,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ---------- nav ---------- */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 16px 24px;
+    background: rgba(7,7,12,0.7);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px;
+  }
+  nav .logo { font-family: 'Space Grotesk'; font-weight: 700; color: var(--red); letter-spacing: 0.02em; }
+  nav .progress {
+    position: absolute; bottom: -1px; left: 0; height: 2px;
+    background: linear-gradient(90deg, var(--red), var(--purple));
+    width: 0%; transition: width 0.1s;
+  }
+  nav .menu { display: flex; gap: 20px; color: var(--text-dim); }
+  nav .menu a { color: inherit; text-decoration: none; transition: color 0.2s; }
+  nav .menu a:hover { color: var(--text); }
+  @media (max-width: 720px) { nav .menu { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 24px 40px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 30% 20%, rgba(255,46,77,0.15), transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 70%, rgba(74,158,255,0.12), transparent 60%);
+    pointer-events: none;
+  }
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+    pointer-events: none;
+  }
+  .container { max-width: 1100px; margin: 0 auto; width: 100%; position: relative; z-index: 1; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--red); margin-bottom: 24px;
+  }
+  .eyebrow .dot {
+    width: 6px; height: 6px; background: var(--red); border-radius: 50%;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .hero h1 {
+    font-size: clamp(40px, 8vw, 96px);
+    margin-bottom: 24px;
+  }
+  .hero h1 .stroke { -webkit-text-stroke: 1.5px var(--text); color: transparent; }
+  .hero h1 .red { color: var(--red); }
+  .hero .lede {
+    font-size: clamp(18px, 2vw, 22px); color: var(--text-dim);
+    max-width: 640px; margin-bottom: 40px;
+  }
+  .hero .lede strong { color: var(--text); font-weight: 500; }
+  .scroll-hint {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; letter-spacing: 0.2em; color: var(--text-mute);
+    text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .scroll-hint::after {
+    content: ''; width: 1px; height: 24px;
+    background: linear-gradient(to bottom, var(--text-mute), transparent);
+    animation: scrollDown 1.6s ease-in-out infinite;
+  }
+  @keyframes scrollDown { 0% { transform: translateY(-8px); opacity: 0.3; } 50% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0.3; } }
+
+  /* CN tower silhouette */
+  .cn-tower {
+    position: absolute; right: 5%; bottom: 0; height: 90vh; width: auto;
+    opacity: 0.08; pointer-events: none;
+  }
+  @media (max-width: 720px) { .cn-tower { right: -20%; opacity: 0.05; } }
+
+  /* ---------- sections ---------- */
+  section.story {
+    padding: 120px 24px;
+    position: relative;
+  }
+  section.story h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+  section.story .section-eyebrow {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text-mute); margin-bottom: 16px;
+  }
+  section.story .lede {
+    font-size: clamp(17px, 1.8vw, 20px); color: var(--text-dim);
+    max-width: 720px; margin-bottom: 48px;
+  }
+
+  .alt { background: var(--bg-2); }
+
+  /* fade-in on scroll */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.is-in { opacity: 1; transform: none; }
+
+  /* ---------- the cost section ---------- */
+  .cost-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px; margin-top: 32px;
+  }
+  .cost-card {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px; position: relative; overflow: hidden;
+  }
+  .cost-card::before {
+    content: ''; position: absolute; top: 0; left: 0; height: 2px; width: 100%;
+    background: var(--accent, var(--red));
+  }
+  .cost-card .num { font-size: 36px; font-weight: 700; font-family: 'Space Grotesk'; margin-bottom: 8px; }
+  .cost-card .num.red { color: var(--red); }
+  .cost-card .num.blue { color: var(--blue); }
+  .cost-card .num.green { color: var(--green); }
+  .cost-card .num.yellow { color: var(--yellow); }
+  .cost-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  .cost-card p { font-size: 14px; color: var(--text-dim); }
+  .cost-card .source { display: block; margin-top: 12px; font-size: 11px; color: var(--text-mute); font-family: 'JetBrains Mono'; }
+
+  /* ---------- comparison bar ---------- */
+  .compare {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 16px;
+    padding: 32px; margin-top: 32px;
+  }
+  .compare h3 { font-size: 20px; margin-bottom: 24px; }
+  .compare-row {
+    display: grid; grid-template-columns: 180px 1fr 80px;
+    align-items: center; gap: 16px; padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row .label { font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .compare-row .label .icon { font-size: 18px; }
+  .compare-row .bar-track {
+    height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden;
+  }
+  .compare-row .bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    width: 0%; transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .compare-row .val { font-family: 'JetBrains Mono'; font-size: 13px; color: var(--text-dim); text-align: right; }
+  @media (max-width: 600px) {
+    .compare-row { grid-template-columns: 1fr; gap: 6px; }
+    .compare-row .val { text-align: left; }
+  }
+
+  /* ---------- ontario grid section ---------- */
+  .grid-mix {
+    margin-top: 32px;
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 16px;
+    padding: 32px;
+  }
+  .grid-bar {
+    height: 56px; border-radius: 8px; overflow: hidden;
+    display: flex; margin-bottom: 24px;
+    box-shadow: 0 0 0 1px var(--line) inset;
+  }
+  .grid-bar .seg {
+    height: 100%; transition: flex 0.6s ease, opacity 0.2s;
+    cursor: pointer; position: relative;
+  }
+  .grid-bar .seg:hover { opacity: 0.85; }
+  .grid-legend {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .grid-legend .item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .grid-legend .item:hover { background: rgba(255,255,255,0.04); }
+  .grid-legend .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .grid-legend .name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .grid-legend .pct { font-size: 12px; color: var(--text-mute); font-family: 'JetBrains Mono'; }
+
+  .grid-summary {
+    margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+  }
+  .grid-summary .stat .big { font-size: 28px; font-weight: 700; font-family: 'Space Grotesk'; color: var(--green); }
+  .grid-summary .stat .small { font-size: 13px; color: var(--text-dim); }
+
+  /* ---------- map section ---------- */
+  .map-wrap {
+    position: relative;
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 16px;
+    padding: 32px; margin-top: 32px;
+    overflow: hidden;
+  }
+  .map-svg { width: 100%; height: auto; max-height: 480px; }
+  .map-svg .lake { fill: rgba(74,158,255,0.08); stroke: rgba(74,158,255,0.3); stroke-width: 1; }
+  .map-svg .land { fill: rgba(255,255,255,0.03); stroke: rgba(255,255,255,0.1); stroke-width: 1; }
+  .map-svg .road { stroke: rgba(255,255,255,0.08); stroke-width: 1; fill: none; }
+  .map-svg .pin { cursor: pointer; }
+  .map-svg .pin circle { fill: var(--red); }
+  .map-svg .pin .ring { fill: none; stroke: var(--red); stroke-width: 1.5; opacity: 0.5; }
+  .map-svg .pin .ring.r1 { animation: ringPulse 2.4s ease-out infinite; }
+  .map-svg .pin .ring.r2 { animation: ringPulse 2.4s ease-out 0.8s infinite; }
+  @keyframes ringPulse { 0% { r: 6; opacity: 0.7; } 100% { r: 30; opacity: 0; } }
+  .map-svg .label {
+    fill: var(--text); font-family: 'Inter'; font-size: 11px; font-weight: 500;
+  }
+  .map-svg .sublabel {
+    fill: var(--text-mute); font-family: 'JetBrains Mono'; font-size: 9px;
+  }
+
+  .map-flow {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px; margin-top: 32px;
+  }
+  .flow-step {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px; position: relative;
+  }
+  .flow-step .step-num {
+    font-size: 11px; color: var(--blue); font-family: 'JetBrains Mono';
+    margin-bottom: 8px; letter-spacing: 0.1em;
+  }
+  .flow-step h5 { font-size: 15px; margin-bottom: 6px; font-family: 'Space Grotesk'; }
+  .flow-step p { font-size: 13px; color: var(--text-dim); }
+  .flow-step .latency { font-family: 'JetBrains Mono'; color: var(--green); font-size: 11px; margin-top: 8px; }
+
+  /* ---------- myth cards ---------- */
+  .myth-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px; margin-top: 32px;
+  }
+  .myth-card {
+    perspective: 1000px;
+    height: 280px;
+    cursor: pointer;
+  }
+  .myth-card .inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .myth-card.flipped .inner { transform: rotateY(180deg); }
+  .myth-card .face {
+    position: absolute; inset: 0;
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 24px;
+    backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .myth-card .front {
+    background: linear-gradient(135deg, var(--bg-3), var(--bg-2));
+  }
+  .myth-card .back {
+    background: linear-gradient(135deg, var(--bg-2), var(--bg-3));
+    transform: rotateY(180deg);
+  }
+  .myth-card .tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--red); margin-bottom: 8px;
+  }
+  .myth-card .back .tag { color: var(--green); }
+  .myth-card h4 { font-size: 18px; line-height: 1.3; margin-bottom: 12px; }
+  .myth-card p { font-size: 14px; color: var(--text-dim); line-height: 1.5; }
+  .myth-card .flip-hint {
+    font-size: 11px; color: var(--text-mute); font-family: 'JetBrains Mono';
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ---------- toronto AI now grid ---------- */
+  .now-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px; margin-top: 32px;
+  }
+  .now-card {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px; transition: transform 0.3s, border-color 0.3s;
+    cursor: default;
+  }
+  .now-card:hover { transform: translateY(-4px); border-color: rgba(255,46,77,0.4); }
+  .now-card .icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--red), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px; font-size: 22px;
+  }
+  .now-card h4 { font-size: 16px; margin-bottom: 4px; }
+  .now-card .org { font-size: 12px; color: var(--blue); font-family: 'JetBrains Mono'; margin-bottom: 12px; }
+  .now-card p { font-size: 14px; color: var(--text-dim); }
+
+  /* ---------- careers section ---------- */
+  .career-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; margin-bottom: 24px;
+  }
+  .career-tab {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 100px;
+    padding: 10px 18px; font-size: 13px; font-family: 'Inter';
+    color: var(--text-dim); cursor: pointer; transition: all 0.2s;
+  }
+  .career-tab:hover { color: var(--text); border-color: var(--text-mute); }
+  .career-tab.active {
+    background: var(--red); border-color: var(--red); color: white; font-weight: 600;
+  }
+  .career-panel {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 16px;
+    padding: 32px; min-height: 240px;
+  }
+  .career-panel h3 {
+    font-size: 24px; margin-bottom: 16px; font-family: 'Space Grotesk';
+    display: flex; align-items: center; gap: 12px;
+  }
+  .career-panel .career-icon { font-size: 32px; }
+  .career-panel .changes {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+  @media (max-width: 720px) { .career-panel .changes { grid-template-columns: 1fr; } }
+  .change-block {
+    padding: 16px; border-radius: 10px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--line);
+  }
+  .change-block .heading {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .change-block.boost .heading { color: var(--green); }
+  .change-block.shift .heading { color: var(--yellow); }
+  .change-block.new .heading { color: var(--blue); }
+  .change-block p { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+
+  /* ---------- world section ---------- */
+  .world-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px; margin-top: 32px;
+  }
+  .world-card {
+    background: linear-gradient(160deg, var(--bg-3), var(--bg-2));
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px; position: relative; overflow: hidden;
+  }
+  .world-card::before {
+    content: ''; position: absolute; top: -40%; right: -40%;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, var(--accent, var(--blue)), transparent 70%);
+    opacity: 0.2;
+  }
+  .world-card .num {
+    font-family: 'Space Grotesk'; font-size: 14px; color: var(--text-mute);
+    margin-bottom: 16px;
+  }
+  .world-card h4 { font-size: 19px; margin-bottom: 10px; }
+  .world-card p { font-size: 14px; color: var(--text-dim); line-height: 1.55; }
+
+  /* ---------- closing ---------- */
+  .closing {
+    padding: 140px 24px;
+    text-align: center;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,46,77,0.1), transparent 70%),
+      var(--bg);
+  }
+  .closing h2 {
+    font-size: clamp(36px, 6vw, 72px);
+    margin-bottom: 24px; max-width: 900px; margin-left: auto; margin-right: auto;
+  }
+  .closing h2 .red { color: var(--red); }
+  .closing p {
+    font-size: 18px; color: var(--text-dim);
+    max-width: 560px; margin: 0 auto 40px;
+  }
+  .actions {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .btn {
+    padding: 14px 28px; border-radius: 100px; font-weight: 600; font-size: 14px;
+    text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+    display: inline-block;
+  }
+  .btn-primary {
+    background: var(--red); color: white;
+    box-shadow: 0 0 0 1px var(--red), 0 8px 24px rgba(255,46,77,0.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--red), 0 12px 32px rgba(255,46,77,0.4); }
+  .btn-secondary { border: 1px solid var(--line); color: var(--text); background: transparent; }
+  .btn-secondary:hover { border-color: var(--text); }
+
+  footer {
+    padding: 40px 24px; text-align: center;
+    color: var(--text-mute); font-size: 12px; font-family: 'JetBrains Mono';
+    border-top: 1px solid var(--line);
+  }
+  footer a { color: var(--text-dim); }
+
+  /* sources detail */
+  details.sources {
+    margin-top: 48px; padding: 16px 20px;
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 10px;
+  }
+  details.sources summary {
+    cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-dim);
+    list-style: none; display: flex; align-items: center; gap: 8px;
+  }
+  details.sources summary::before { content: '+'; color: var(--red); font-weight: 700; }
+  details.sources[open] summary::before { content: '−'; }
+  details.sources ul { margin-top: 12px; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--text-mute); }
+  details.sources li { margin-bottom: 4px; font-family: 'JetBrains Mono'; }
+
+  /* particle effect for hero */
+  .particles { position: absolute; inset: 0; pointer-events: none; }
+  .particle {
+    position: absolute; width: 2px; height: 2px;
+    background: var(--blue); border-radius: 50%;
+    animation: float 8s linear infinite;
+    opacity: 0.4;
+  }
+  @keyframes float {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-100vh) translateX(60px); opacity: 0; }
+  }
+
+  /* energy meter */
+  .energy-meter {
+    margin-top: 32px;
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 16px;
+    padding: 32px;
+  }
+  .meter-input { margin-bottom: 24px; }
+  .meter-input label {
+    display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 12px;
+    font-family: 'JetBrains Mono';
+  }
+  .meter-input input[type="range"] {
+    width: 100%; -webkit-appearance: none; height: 6px;
+    background: var(--bg); border-radius: 3px; outline: none;
+  }
+  .meter-input input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px;
+    background: var(--red); border-radius: 50%; cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(255,46,77,0.2);
+  }
+  .meter-input input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px; background: var(--red); border-radius: 50%;
+    cursor: pointer; border: none;
+  }
+  .meter-output {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; margin-top: 16px;
+  }
+  .meter-stat {
+    padding: 16px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--line);
+  }
+  .meter-stat .v { font-family: 'Space Grotesk'; font-size: 22px; font-weight: 700; color: var(--green); }
+  .meter-stat .l { font-size: 11px; color: var(--text-mute); margin-top: 4px; font-family: 'JetBrains Mono'; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">AI / 6IX</div>
+  <div class="menu">
+    <a href="#cost">the cost</a>
+    <a href="#compute">where it lives</a>
+    <a href="#grid">the grid</a>
+    <a href="#now">in the city</a>
+    <a href="#you">your future</a>
+  </div>
+  <div class="progress" id="progress"></div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="grid-bg"></div>
+  <div class="particles" id="particles"></div>
+  <svg class="cn-tower" viewBox="0 0 100 800" preserveAspectRatio="xMidYEnd meet">
+    <rect x="48" y="650" width="4" height="150" fill="#fff"/>
+    <ellipse cx="50" cy="320" rx="20" ry="8" fill="#fff"/>
+    <ellipse cx="50" cy="340" rx="14" ry="6" fill="#fff"/>
+    <rect x="49" y="320" width="2" height="330" fill="#fff"/>
+    <rect x="49" y="100" width="2" height="220" fill="#fff"/>
+    <circle cx="50" cy="100" r="3" fill="#fff"/>
+  </svg>
+  <div class="container">
+    <div class="eyebrow"><span class="dot"></span>For everyone in the 6ix who's not buying the hype</div>
+    <h1>
+      <span class="stroke">You're right</span><br>
+      to be <span class="red">skeptical.</span><br>
+      <span class="stroke">Now let's</span> talk numbers.
+    </h1>
+    <p class="lede">
+      AI uses energy. Water. Real resources. Anyone telling you it doesn't is selling you something.
+      <strong>But the story you're hearing online is missing about half the picture</strong> —
+      especially the part about what's plugged in to our grid, our hospitals, and your future.
+    </p>
+    <p class="lede mono" style="font-size:13px; color: var(--text-mute);">
+      Scroll. We brought receipts.
+    </p>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</section>
+
+<!-- THE REAL COST -->
+<section class="story" id="cost">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">01 / The honest part</div>
+      <h2>AI <span style="color:var(--red)">does</span> have a footprint.</h2>
+      <p class="lede">
+        Let's not start with a lie. Training and running these models takes serious electricity, water for cooling, and chips that need rare materials. Here's the actual scale — not the doom version, not the hype version. Just the numbers.
+      </p>
+    </div>
+
+    <div class="cost-grid reveal">
+      <div class="cost-card" style="--accent:var(--red)">
+        <div class="num red">~50 GWh</div>
+        <h4>To train GPT‑4 (estimate)</h4>
+        <p>Roughly the annual electricity use of ~5,000 average Ontario homes. One‑time cost — the model is then used billions of times.</p>
+        <span class="source">epoch ai · 2024 estimate</span>
+      </div>
+      <div class="cost-card" style="--accent:var(--blue)">
+        <div class="num blue">~3 Wh</div>
+        <h4>One ChatGPT prompt</h4>
+        <p>About 10× a Google search. Equal to running an LED lightbulb for ~30 minutes. Per query — small. At scale — adds up.</p>
+        <span class="source">iea · 2024 electricity report</span>
+      </div>
+      <div class="cost-card" style="--accent:var(--yellow)">
+        <div class="num yellow">~500 mL</div>
+        <h4>Water per long convo</h4>
+        <p>For evaporative cooling at the data center. About one bottle of water for every 20–50 prompt exchanges, depending on the location and season.</p>
+        <span class="source">uc riverside · ren et al. 2023</span>
+      </div>
+      <div class="cost-card" style="--accent:var(--purple)">
+        <div class="num" style="color:var(--purple)">2–4%</div>
+        <h4>Of global electricity by 2030</h4>
+        <p>Projected total data‑center demand (not just AI). For context, residential air conditioning is already ~10%. Crypto alone is ~0.5%.</p>
+        <span class="source">iea · goldman sachs 2024 forecast</span>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top: 48px;">
+      <p class="lede" style="margin-bottom: 0;">
+        That's the cost. It's real. <strong style="color:var(--text);">Now here's what that cost is buying — and why where you live changes the math.</strong>
+      </p>
+    </div>
+
+    <details class="sources reveal">
+      <summary>Sources for this section</summary>
+      <ul>
+        <li>IEA — Electricity 2024: Analysis and Forecast to 2026</li>
+        <li>Goldman Sachs — Generational Growth: AI, Data Centers and the Coming US Power Demand Surge (Apr 2024)</li>
+        <li>Ren, S. et al. — "Making AI Less Thirsty" UC Riverside, 2023</li>
+        <li>Epoch AI — Training compute estimates for frontier models</li>
+        <li>Estimates vary widely by source and methodology. Treat as orders of magnitude, not gospel.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section class="story alt" id="compare">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">02 / Putting it in scale</div>
+      <h2>One prompt vs.<br>your day in Toronto.</h2>
+      <p class="lede">Energy is energy. Here's what 3 watt‑hours actually compares to.</p>
+    </div>
+
+    <div class="compare reveal">
+      <h3>Roughly equivalent to one ChatGPT prompt (~3 Wh)</h3>
+      <div class="compare-row">
+        <div class="label"><span class="icon">🔍</span> One Google search</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="3"></div></div>
+        <div class="val">~0.3 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">💬</span> One ChatGPT prompt</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="30"></div></div>
+        <div class="val">~3 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">📺</span> 1 min of YouTube</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="50"></div></div>
+        <div class="val">~5 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">📱</span> Charging your phone</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="180"></div></div>
+        <div class="val">~18 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">☕</span> Tim's coffee (one brew)</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="380"></div></div>
+        <div class="val">~38 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">🚋</span> 1 km on a TTC streetcar (per rider)</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="650"></div></div>
+        <div class="val">~65 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">🚿</span> 5‑min hot shower</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="1000"></div></div>
+        <div class="val">~3,500 Wh</div>
+      </div>
+      <div class="compare-row">
+        <div class="label"><span class="icon">🚗</span> 1 km in a gas car</div>
+        <div class="bar-track"><div class="bar-fill" data-fill="1000"></div></div>
+        <div class="val">~9,000 Wh</div>
+      </div>
+    </div>
+
+    <div class="energy-meter reveal">
+      <h3 style="font-family:'Space Grotesk'; font-size:20px; margin-bottom:8px;">How much do you ChatGPT?</h3>
+      <p style="font-size:14px; color:var(--text-dim); margin-bottom:24px;">Slide to your weekly use. We'll do the math.</p>
+      <div class="meter-input">
+        <label id="meterLabel">25 prompts / week</label>
+        <input type="range" id="promptSlider" min="0" max="200" value="25" step="5">
+      </div>
+      <div class="meter-output">
+        <div class="meter-stat">
+          <div class="v" id="m1">75 Wh</div>
+          <div class="l">your weekly AI use</div>
+        </div>
+        <div class="meter-stat">
+          <div class="v" id="m2">3.9 kWh</div>
+          <div class="l">over a year</div>
+        </div>
+        <div class="meter-stat">
+          <div class="v" id="m3">0.04%</div>
+          <div class="l">of your home's annual use</div>
+        </div>
+        <div class="meter-stat">
+          <div class="v" id="m4">~25 km</div>
+          <div class="l">vs. driving instead</div>
+        </div>
+      </div>
+      <p style="font-size:12px; color:var(--text-mute); margin-top:16px; font-family:'JetBrains Mono';">
+        based on ~3 Wh/prompt · 9,500 kWh average ON home · ~150 Wh/km gas car
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- WHERE IT LIVES -->
+<section class="story" id="compute">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">03 / Where it actually lives</div>
+      <h2>When you talk to Claude<br>from your room in <span style="color:var(--red)">Scarborough</span>...</h2>
+      <p class="lede">...your message physically goes somewhere. There are no clouds. Just other people's computers in big cooled buildings. Here's the route.</p>
+    </div>
+
+    <div class="map-wrap reveal">
+      <svg class="map-svg" viewBox="0 0 800 400">
+        <!-- Lake Ontario -->
+        <path class="lake" d="M 0 280 L 800 280 L 800 400 L 0 400 Z"/>
+        <text x="400" y="360" fill="rgba(74,158,255,0.5)" font-family="Space Grotesk" font-size="14" text-anchor="middle" font-style="italic">Lake Ontario</text>
+
+        <!-- Toronto land -->
+        <path class="land" d="M 0 0 L 800 0 L 800 280 L 0 280 Z"/>
+
+        <!-- Streets / 401 -->
+        <path class="road" d="M 0 120 L 800 120"/>
+        <text x="20" y="115" class="sublabel">HWY 401</text>
+        <path class="road" d="M 0 200 L 800 200"/>
+        <text x="20" y="195" class="sublabel">BLOOR ST</text>
+        <path class="road" d="M 360 0 L 360 280"/>
+        <text x="365" y="20" class="sublabel">YONGE</text>
+
+        <!-- You (Scarborough) -->
+        <g class="pin" transform="translate(640, 180)">
+          <circle class="ring r1" cx="0" cy="0" r="6"/>
+          <circle class="ring r2" cx="0" cy="0" r="6"/>
+          <circle cx="0" cy="0" r="6" fill="#00ff9d"/>
+          <text x="12" y="4" class="label" fill="#00ff9d">YOU · Scarborough</text>
+        </g>
+
+        <!-- Azure Toronto -->
+        <g class="pin" transform="translate(180, 160)">
+          <circle class="ring r1" cx="0" cy="0" r="6"/>
+          <circle cx="0" cy="0" r="6"/>
+          <text x="12" y="-4" class="label">Azure Toronto Region</text>
+          <text x="12" y="10" class="sublabel">Etobicoke / Mississauga</text>
+        </g>
+
+        <!-- Vector Institute / MaRS -->
+        <g class="pin" transform="translate(380, 195)">
+          <circle class="ring r1" cx="0" cy="0" r="6"/>
+          <circle cx="0" cy="0" r="6"/>
+          <text x="12" y="-4" class="label">Vector Institute</text>
+          <text x="12" y="10" class="sublabel">MaRS, College St.</text>
+        </g>
+
+        <!-- 151 Front St — biggest carrier hotel in Canada -->
+        <g class="pin" transform="translate(420, 240)">
+          <circle class="ring r1" cx="0" cy="0" r="6"/>
+          <circle cx="0" cy="0" r="6"/>
+          <text x="12" y="-4" class="label">151 Front St W</text>
+          <text x="12" y="10" class="sublabel">internet's main TO hub</text>
+        </g>
+
+        <!-- AWS Montreal arrow -->
+        <path d="M 720 100 Q 760 60 790 50" stroke="#4a9eff" stroke-width="1" fill="none" stroke-dasharray="3,3"/>
+        <text x="700" y="40" class="label" fill="#4a9eff">→ AWS Montreal (ca-central-1)</text>
+
+        <!-- US arrow -->
+        <path d="M 30 350 Q 60 380 100 395" stroke="#ff2e4d" stroke-width="1" fill="none" stroke-dasharray="3,3"/>
+        <text x="30" y="380" class="label" fill="#ff2e4d">→ AWS US‑East · Ashburn, VA</text>
+
+        <!-- Connection line you → Front St → US -->
+        <path d="M 640 180 Q 530 220 420 240 Q 200 280 30 360" stroke="#ff2e4d" stroke-width="1.5" fill="none" opacity="0.6" stroke-dasharray="5,5">
+          <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1s" repeatCount="indefinite"/>
+        </path>
+      </svg>
+    </div>
+
+    <div class="map-flow reveal">
+      <div class="flow-step">
+        <div class="step-num">STEP 01</div>
+        <h5>Your message leaves the phone</h5>
+        <p>Travels through your wifi → Rogers / Bell fibre → up to 151 Front Street West, the biggest internet hub in Canada.</p>
+        <div class="latency">~5 ms</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">STEP 02</div>
+        <h5>Hops onto a backbone</h5>
+        <p>For Claude, traffic usually crosses into the US — Anthropic runs primarily on AWS in Virginia and Oregon. For ChatGPT, OpenAI runs on Microsoft Azure, partly served from the Toronto region (Etobicoke / Mississauga).</p>
+        <div class="latency">~25 ms</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">STEP 03</div>
+        <h5>A GPU does the thinking</h5>
+        <p>Thousands of NVIDIA H100s in racks sip electricity, run the model, and generate your answer one token at a time. Cooled by chilled air or evaporative water systems.</p>
+        <div class="latency">~1.5 s</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">STEP 04</div>
+        <h5>Round trip back home</h5>
+        <p>Words come back the same way they left, displayed on your screen. Total travel: ~8,000 km. Total time: less than it took to type this paragraph.</p>
+        <div class="latency">~30 ms</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ONTARIO GRID -->
+<section class="story alt" id="grid">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">04 / The Ontario advantage</div>
+      <h2>The grid that powers all this<br>is one of the <span style="color:var(--green)">cleanest</span> on Earth.</h2>
+      <p class="lede">
+        Where AI runs matters. A prompt processed in West Virginia (mostly coal) has a wildly different footprint than the same prompt run in Quebec (almost all hydro) — or here in Ontario.
+      </p>
+    </div>
+
+    <div class="grid-mix reveal">
+      <h3 style="font-family:'Space Grotesk'; font-size:18px; margin-bottom:20px;">Ontario electricity by source · IESO 2024</h3>
+      <div class="grid-bar">
+        <div class="seg" style="flex: 51; background: var(--green);" title="Nuclear 51%"></div>
+        <div class="seg" style="flex: 24; background: var(--blue);" title="Hydro 24%"></div>
+        <div class="seg" style="flex: 9; background: #00d9b3;" title="Wind 9%"></div>
+        <div class="seg" style="flex: 7; background: #ff8c42;" title="Natural gas 7%"></div>
+        <div class="seg" style="flex: 4; background: #ffd23f;" title="Solar 4%"></div>
+        <div class="seg" style="flex: 5; background: #6b6b80;" title="Other 5%"></div>
+      </div>
+      <div class="grid-legend">
+        <div class="item"><div class="swatch" style="background:var(--green)"></div><div><div class="name">Nuclear</div><div class="pct">51% · Bruce, Pickering, Darlington</div></div></div>
+        <div class="item"><div class="swatch" style="background:var(--blue)"></div><div><div class="name">Hydro</div><div class="pct">24% · Niagara, Saunders</div></div></div>
+        <div class="item"><div class="swatch" style="background:#00d9b3"></div><div><div class="name">Wind</div><div class="pct">9% · mostly SW Ontario</div></div></div>
+        <div class="item"><div class="swatch" style="background:#ff8c42"></div><div><div class="name">Natural gas</div><div class="pct">7% · peaker plants</div></div></div>
+        <div class="item"><div class="swatch" style="background:#ffd23f"></div><div><div class="name">Solar</div><div class="pct">4% · growing fast</div></div></div>
+        <div class="item"><div class="swatch" style="background:#6b6b80"></div><div><div class="name">Bioenergy + other</div><div class="pct">5%</div></div></div>
+      </div>
+
+      <div class="grid-summary">
+        <div class="stat">
+          <div class="big">~88%</div>
+          <div class="small">non‑emitting (nuclear + hydro + wind + solar)</div>
+        </div>
+        <div class="stat">
+          <div class="big" style="color:var(--blue);">25 g</div>
+          <div class="small">CO₂ per kWh — Ontario avg</div>
+        </div>
+        <div class="stat">
+          <div class="big" style="color:var(--red);">370 g</div>
+          <div class="small">CO₂ per kWh — Texas avg</div>
+        </div>
+        <div class="stat">
+          <div class="big" style="color:var(--yellow);">15×</div>
+          <div class="small">cleaner electricity here than in many US data‑center states</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:48px;">
+      <p class="lede">
+        Translation: when AI compute runs from Toronto or Montreal, each prompt produces a fraction of the carbon it would in Texas or Virginia. The same model. The same question. Just a different power plant on the other end.
+      </p>
+    </div>
+
+    <details class="sources reveal">
+      <summary>Sources for this section</summary>
+      <ul>
+        <li>IESO — Independent Electricity System Operator, 2024 generation mix</li>
+        <li>Canada Energy Regulator — Provincial electricity emissions intensity</li>
+        <li>ERCOT — Texas grid mix data</li>
+        <li>Numbers rounded for clarity. Mix varies hour‑by‑hour with demand.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- MYTHS -->
+<section class="story" id="myths">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">05 / What you've probably heard</div>
+      <h2>Tap to flip.</h2>
+      <p class="lede">The takes that go viral on TikTok aren't always wrong — they're usually missing the second half of the sentence.</p>
+    </div>
+
+    <div class="myth-grid reveal">
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"AI uses more water than entire cities."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>Globally, all data centers use ~0.13% of fresh water. Agriculture uses ~70%. Beef alone uses 100× more water per kg than running an entire AI model for a day. Both can be true: AI water use is real and worth tracking <em>and</em> it's not the main thing draining your watershed.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">based on iea + un fao data</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"Every prompt boils a bottle of water."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>That viral stat came from ONE study, ONE older model, in ONE hot location during summer. Real numbers are closer to ~5–25 mL per prompt, depending on the data center and time of year. In Toronto with our cool climate? Even less.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">ren et al. 2023 · context matters</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"AI is going to fry the climate."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>Data centers are pushing power demand up, and that's pulling investment <em>into</em> clean energy faster than almost any other sector. Microsoft, Google, Amazon, and Meta are now the largest corporate buyers of solar, wind, and nuclear in history. The grid gets cleaner because of this demand, not despite it.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">bnef 2024 · corporate ppa report</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"AI just helps tech bros get richer."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>Yes, big tech is making bank. Also: a kid at SickKids might get diagnosed faster because of an AI radiologist. A new immigrant in Thorncliffe gets translation in their language instantly. A small Shopify business in Brampton can compete with Amazon. Both things are happening at once. You're allowed to want regulation <em>and</em> use the tools.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">complexity is allowed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"Using AI = cheating, period."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>Calculators were "cheating" once. Spell‑check was "cheating." Wikipedia was "cheating." The skill being tested moves up the stack — from doing the calculation to setting up the right one. Your job isn't to avoid AI, it's to use it well enough that it makes you sharper, not lazier.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">tool ≠ shortcut</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="myth-card">
+        <div class="inner">
+          <div class="face front">
+            <div>
+              <div class="tag">The take</div>
+              <h4>"AI is going to take all the jobs."</h4>
+            </div>
+            <div class="flip-hint">→ tap to see the rest</div>
+          </div>
+          <div class="face back">
+            <div>
+              <div class="tag">The full picture</div>
+              <p>Some jobs change. Some disappear. New ones appear that didn't exist 3 years ago — prompt engineer, AI trainer, model evaluator, AI ethics researcher. The pattern is the same as every previous tech wave. The risk isn't AI taking your job — it's a person who knows how to use AI taking it. Different problem, different solution.</p>
+            </div>
+            <div class="flip-hint" style="color:var(--green)">adapt > avoid</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TORONTO NOW -->
+<section class="story alt" id="now">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">06 / Already happening — in your city</div>
+      <h2>AI is working in Toronto<br>right now. <span style="color:var(--red)">For real things.</span></h2>
+      <p class="lede">Not in some Silicon Valley demo. In hospitals you've been to, schools you go to, transit you ride.</p>
+    </div>
+
+    <div class="now-grid reveal">
+      <div class="now-card">
+        <div class="icon">🏥</div>
+        <h4>Catching cancer earlier</h4>
+        <div class="org">SICKKIDS · UNIVERSITY AVE</div>
+        <p>SickKids researchers use AI to help spot pediatric cancers in scans faster than human eyes alone, especially rare ones. Earlier detection = higher survival rates.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🧠</div>
+        <h4>Stroke triage in minutes</h4>
+        <div class="org">UHN · TORONTO WESTERN</div>
+        <p>UHN uses AI to scan brain images the moment a stroke patient arrives — flagging clots so the surgical team is prepped before the patient is even off the gurney.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🎓</div>
+        <h4>The godfather of AI</h4>
+        <div class="org">UNIVERSITY OF TORONTO</div>
+        <p>Geoffrey Hinton — who taught at UofT — won the 2024 Nobel Prize in Physics for inventing the deep learning techniques powering ChatGPT and Claude. That breakthrough literally happened here.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🚇</div>
+        <h4>Smarter TTC, fewer breakdowns</h4>
+        <div class="org">TORONTO TRANSIT COMMISSION</div>
+        <p>The TTC uses predictive AI on subway equipment to flag failing parts before they cause delays. Fewer "we are holding momentarily" announcements. (We hope.)</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">❄️</div>
+        <h4>Snow plow routing</h4>
+        <div class="org">CITY OF TORONTO</div>
+        <p>The City uses AI to optimize snow plow routes after storms — saves fuel, gets streets clear faster, costs less per kilometre. Boring? Yes. Useful? Also yes.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🏦</div>
+        <h4>Fraud blocked before you see it</h4>
+        <div class="org">RBC · BMO · SCOTIABANK</div>
+        <p>Every Canadian bank uses AI to flag suspicious transactions in milliseconds. That weird charge that got auto‑rejected last week? An AI saved you the call.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🛍️</div>
+        <h4>Small biz vs. Amazon</h4>
+        <div class="org">SHOPIFY · OTTAWA + TO</div>
+        <p>Shopify (HQ in Ottawa, big TO presence) gives ~5 million small businesses AI tools — product descriptions, photo editing, support chat — that used to be reserved for billion‑dollar companies.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🔬</div>
+        <h4>Drug discovery, faster</h4>
+        <div class="org">VECTOR INSTITUTE · MaRS</div>
+        <p>Vector‑affiliated researchers are using AI to compress drug discovery from ~10 years to ~2. New cancer treatments, antibiotics, mental‑health meds — all on the runway.</p>
+      </div>
+      <div class="now-card">
+        <div class="icon">🌍</div>
+        <h4>Newcomer translation</h4>
+        <div class="org">SETTLEMENT.ORG · CITY HALL</div>
+        <p>Toronto speaks 200+ languages. AI translation now lets newcomer families fill out city forms, talk to teachers, and access healthcare in their first language — instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- YOUR CAREER -->
+<section class="story" id="you">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">07 / Your career, your future</div>
+      <h2>AI will <span style="color:var(--red)">change</span> the job<br>you haven't picked yet.</h2>
+      <p class="lede">Pick a path. See what changes, what disappears, and what new lane opens up.</p>
+    </div>
+
+    <div class="career-tabs reveal">
+      <div class="career-tab active" data-career="doctor">🩺 doctor</div>
+      <div class="career-tab" data-career="designer">🎨 designer</div>
+      <div class="career-tab" data-career="lawyer">⚖️ lawyer</div>
+      <div class="career-tab" data-career="teacher">📚 teacher</div>
+      <div class="career-tab" data-career="musician">🎵 musician</div>
+      <div class="career-tab" data-career="trades">🔧 trades</div>
+      <div class="career-tab" data-career="athlete">🏀 athlete</div>
+      <div class="career-tab" data-career="chef">🍳 chef</div>
+      <div class="career-tab" data-career="journalist">📰 journalist</div>
+    </div>
+
+    <div class="career-panel reveal" id="careerPanel">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- WORLD -->
+<section class="story alt" id="world">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-eyebrow">08 / The bigger picture</div>
+      <h2>What this could<br>actually <span style="color:var(--green)">build.</span></h2>
+      <p class="lede">If we don't blow it. None of these are hypothetical — every one is in motion right now, in labs you could apply to.</p>
+    </div>
+
+    <div class="world-grid reveal">
+      <div class="world-card" style="--accent:var(--green)">
+        <div class="num">/ 01</div>
+        <h4>Climate models that finally work</h4>
+        <p>AI is making weather and climate prediction 10–1,000× faster — running on a laptop what used to need a supercomputer. Better forecasts = fewer flood disasters, smarter farming, smarter cities.</p>
+      </div>
+      <div class="world-card" style="--accent:var(--blue)">
+        <div class="num">/ 02</div>
+        <h4>Drugs in 2 years, not 10</h4>
+        <p>AlphaFold cracked protein structures — a problem that took biology 50 years. New antibiotics for resistant infections, cancer drugs, ALS treatments — all moving faster because AI compressed the search.</p>
+      </div>
+      <div class="world-card" style="--accent:var(--purple)">
+        <div class="num">/ 03</div>
+        <h4>Tutors for everyone</h4>
+        <p>A 1‑on‑1 tutor used to be a $200/hr luxury. Now any kid with a phone has a patient, infinite, pretty‑smart tutor. Worth nothing if we don't make sure they all have phones and bandwidth — but the ceiling lifted.</p>
+      </div>
+      <div class="world-card" style="--accent:var(--yellow)">
+        <div class="num">/ 04</div>
+        <h4>Accessibility, by default</h4>
+        <p>Live captions for the deaf. Real‑time scene descriptions for the blind. AAC for non‑verbal kids. The world is becoming more navigable for people it was never designed for.</p>
+      </div>
+      <div class="world-card" style="--accent:var(--red)">
+        <div class="num">/ 05</div>
+        <h4>Mental health when there's a 6‑month wait</h4>
+        <p>It's not a replacement for a therapist. But for the kid who's struggling at 2am and the wait list is 8 months — a thoughtful AI chat is better than nothing, and the research keeps showing modest, real benefit.</p>
+      </div>
+      <div class="world-card" style="--accent:#00d9b3">
+        <div class="num">/ 06</div>
+        <h4>Government that answers the phone</h4>
+        <p>Ontario, the City of Toronto, and Service Canada are piloting AI to triage 311 calls, parse forms in any language, and reduce wait times. The bureaucracy that frustrates everyone — getting less frustrating, slowly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING -->
+<section class="closing">
+  <div class="container">
+    <div class="reveal">
+      <div class="eyebrow"><span class="dot"></span>The deal</div>
+      <h2>You don't have to <span class="red">love</span> it.<br>You don't have to <span class="red">trust</span> it.<br>But <em>understand</em> it.</h2>
+      <p>
+        Push for clean grids, water rules, copyright protections, and real regulation — that fight is worth having. <strong style="color:var(--text);">And</strong> learn to use the tools, because the world that's coming will be built by people who can. Both, at the same time. That's how this works.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://claude.ai" target="_blank" rel="noopener">try claude →</a>
+        <a class="btn btn-secondary" href="https://vectorinstitute.ai/programs/" target="_blank" rel="noopener">explore vector institute</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>
+    made with caffeine in Toronto · numbers rounded · nuance always · 2026
+  </div>
+  <div style="margin-top:8px;">
+    <a href="#cost">restart →</a>
+  </div>
+</footer>
+
+<script>
+  // Career data
+  const careers = {
+    doctor: {
+      icon: '🩺',
+      title: 'Doctor',
+      boost: "Faster, more accurate diagnostics — AI catches subtle patterns in scans, blood work, and patient history that humans miss. More time with patients, less paperwork.",
+      shift: "Pure pattern‑matching tasks (reading routine X‑rays, prelim screenings) shift to AI‑first with human review. Fewer 'just look at this scan' shifts.",
+      new: "AI‑augmented surgeon, clinical AI auditor, hospital AI safety officer, and 'last‑mile' specialist who catches what the AI missed."
+    },
+    designer: {
+      icon: '🎨',
+      title: 'Designer',
+      boost: "First drafts in seconds. Variations on demand. More time on taste, strategy, and craft — less on pixel‑pushing and asset prep.",
+      shift: "Junior production work (resizing, simple comps, stock photo searches) automates. Pure execution roles get squeezed.",
+      new: "Creative director with AI workflows, brand‑voice prompt designer, AI art director, motion designer working with generative video tools."
+    },
+    lawyer: {
+      icon: '⚖️',
+      title: 'Lawyer',
+      boost: "Document review that took 3 weeks now takes 3 hours. AI surfaces relevant case law instantly. Junior associates do real legal thinking, not endless discovery.",
+      shift: "Doc review, contract drafting templates, paralegal research — increasingly automated.",
+      new: "AI compliance lawyer, AI evidence specialist, prompt audit attorney, AI litigation expert, regulatory specialist for AI products."
+    },
+    teacher: {
+      icon: '📚',
+      title: 'Teacher',
+      boost: "Personalized learning at scale — every kid gets a custom plan. Less time on grading, more on actual teaching, mentoring, helping the kid who's stuck.",
+      shift: "Lecture delivery becomes more about discussion, debate, projects. The 'sage on the stage' model fades.",
+      new: "AI curriculum designer, learning experience architect, AI ethics teacher, neurodiverse learning specialist with AI tools."
+    },
+    musician: {
+      icon: '🎵',
+      title: 'Musician',
+      boost: "Demo a song in an afternoon. Full band sound from your bedroom. Mix and master without a $200/hr engineer. Distribution is one click.",
+      shift: "Background music, jingles, generic stock soundtracks — pure commodity. Ghost‑production work shrinks.",
+      new: "AI music director, generative live performer, voice / style designer, model trainer for new sounds, prompt‑based composer."
+    },
+    trades: {
+      icon: '🔧',
+      title: 'Skilled trades',
+      boost: "Most AI‑resistant career path on this list. Plumbers, electricians, welders, HVAC techs are needed everywhere and the supply is shrinking — wages going up.",
+      shift: "Diagnostics + parts ordering get smarter (AI in your truck telling you what's wrong). Less paperwork, more billable hours.",
+      new: "AI‑integrated building tech, robotics maintenance specialist, smart‑home installer, EV/battery specialist — all in serious shortage."
+    },
+    athlete: {
+      icon: '🏀',
+      title: 'Athlete',
+      boost: "Personalized training plans, injury prevention, recovery optimization, real‑time tactical analysis. Raptors and TFC use this stuff already.",
+      shift: "Generic coaching declines — every athlete gets bespoke programming. Talent ID happens earlier and more accurately.",
+      new: "Performance AI analyst, recovery / sleep specialist, mental performance coach with biofeedback AI, elite e‑sports careers."
+    },
+    chef: {
+      icon: '🍳',
+      title: 'Chef',
+      boost: "Recipe development, allergen management, inventory and waste reduction. Smaller kitchens compete with big chains because the AI evens the playing field.",
+      shift: "Generic chain restaurant cooking gets more automated. Fast‑food prep continues to robotize.",
+      new: "Personalized nutrition chef, AI menu engineer, food‑waste consultant, ghost kitchen operator running 5 brands from one location."
+    },
+    journalist: {
+      icon: '📰',
+      title: 'Journalist',
+      boost: "Research, transcription, and translation become near‑instant. Investigative reporting gets superpowers — sift millions of documents in an afternoon.",
+      shift: "Aggregator and rewrite jobs disappear. So does generic stock content. Local breaking news gets harder to fund.",
+      new: "AI fact‑checker, deepfake forensics, AI accountability reporter, multi‑language correspondent, audio/video synthesis verifier."
+    }
+  };
+
+  // Render career
+  function renderCareer(key) {
+    const c = careers[key];
+    const panel = document.getElementById('careerPanel');
+    panel.innerHTML = `
+      <h3><span class="career-icon">${c.icon}</span>${c.title}</h3>
+      <div class="changes">
+        <div class="change-block boost">
+          <div class="heading">+ what gets better</div>
+          <p>${c.boost}</p>
+        </div>
+        <div class="change-block shift">
+          <div class="heading">~ what shifts</div>
+          <p>${c.shift}</p>
+        </div>
+        <div class="change-block new">
+          <div class="heading">→ what's new</div>
+          <p>${c.new}</p>
+        </div>
+      </div>
+    `;
+  }
+  renderCareer('doctor');
+  document.querySelectorAll('.career-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.career-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderCareer(tab.dataset.career);
+    });
+  });
+
+  // Myth card flip
+  document.querySelectorAll('.myth-card').forEach(card => {
+    card.addEventListener('click', () => card.classList.toggle('flipped'));
+  });
+
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-in'); });
+  }, { threshold: 0.12 });
+  reveals.forEach(r => io.observe(r));
+
+  // Animate compare bars when in view
+  const barTracks = document.querySelectorAll('.bar-fill');
+  const barIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const fill = parseFloat(e.target.dataset.fill);
+        // fill is on 0–1000 scale
+        const pct = Math.min(100, (fill / 10));
+        e.target.style.width = pct + '%';
+        barIO.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  barTracks.forEach(b => barIO.observe(b));
+
+  // Energy meter
+  const slider = document.getElementById('promptSlider');
+  const m1 = document.getElementById('m1');
+  const m2 = document.getElementById('m2');
+  const m3 = document.getElementById('m3');
+  const m4 = document.getElementById('m4');
+  const meterLabel = document.getElementById('meterLabel');
+  function updateMeter() {
+    const prompts = parseInt(slider.value);
+    const wkWh = prompts * 3; // weekly Wh
+    const yrKWh = (wkWh * 52 / 1000);
+    const home = 9500; // ON avg kWh/year
+    const pctHome = ((yrKWh / home) * 100).toFixed(2);
+    const carKm = Math.round(yrKWh * 1000 / 150); // 150 Wh/km gas car
+    meterLabel.textContent = prompts + ' prompts / week';
+    m1.textContent = wkWh + ' Wh';
+    m2.textContent = yrKWh.toFixed(2) + ' kWh';
+    m3.textContent = pctHome + '%';
+    m4.textContent = '~' + carKm + ' km';
+  }
+  slider.addEventListener('input', updateMeter);
+  updateMeter();
+
+  // Scroll progress bar
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+    progress.style.width = pct + '%';
+  });
+
+  // Hero particles
+  const particles = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.bottom = -10 + 'px';
+    p.style.animationDelay = (Math.random() * 8) + 's';
+    p.style.animationDuration = (6 + Math.random() * 6) + 's';
+    p.style.background = ['#4a9eff', '#ff2e4d', '#00ff9d', '#b45cff'][Math.floor(Math.random() * 4)];
+    particles.appendChild(p);
+  }
+</script>
+</body>
+</html>
